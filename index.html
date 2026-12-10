@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>Crowd Management System</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <style>
+        /* ========================================================
+           DESIGN SYSTEM: PROFESSIONAL WHITE & NAVY-BLUE THEME
+           ======================================================== */
+        :root {
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+
+            --bg-page: #f1f5f9;
+            --bg-card: #ffffff;
+            --bg-subtle: #f8fafc;
+            --navy-950: #091a3a;
+            --navy-900: #0f2957;
+            --navy-800: #1e3a8a;
+            --navy-700: #1d4ed8;
+            --navy-100: #dbeafe;
+            --navy-50: #eff6ff;
+
+            --border-color: #cbd5e1;
+            --border-soft: #e2e8f0;
+            --text-heading: #0f172a;
+            --text-body: #334155;
+            --text-muted: #64748b;
+
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-card: 0 2px 6px rgba(15, 23, 42, 0.05);
+            --shadow-hover: 0 6px 14px rgba(15, 41, 87, 0.09);
+
+            --density-low-bg: #ecfdf5;
+            --density-low-text: #047857;
+            --density-low-border: #a7f3d0;
+            --density-med-bg: #fffbeb;
+            --density-med-text: #b45309;
+            --density-med-border: #fde68a;
+            --density-high-bg: #fff7ed;
+            --density-high-text: #c2410c;
+            --density-high-border: #fed7aa;
+            --density-crit-bg: #fef2f2;
+            --density-crit-text: #b91c1c;
+            --density-crit-border: #fecaca;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: var(--font-sans); }
+        html, body { height: 100%; }
+        body {
+            background: var(--bg-page);
+            color: var(--text-body);
+            display: flex;
+            min-height: 100dvh;
+            overflow: hidden;
+        }
+
+        /* ==================== SIDEBAR (NAVY BLUE) ==================== */
+        #sidebar {
+            width: 256px;
+            background: linear-gradient(180deg, var(--navy-950) 0%, var(--navy-900) 100%);
+            color: #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 200;
+            box-shadow: 2px 0 12px rgba(9, 26, 58, 0.16);
+            transition: transform 0.22s ease;
+        }
+        .sidebar-brand {
+            padding: 18px 18px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .brand-logo-row { display: flex; align-items: center; gap: 11px; }
+        .brand-icon-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 9px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+        }
+        .brand-icon-box svg { width: 22px; height: 22px; stroke: var(--navy-900); fill: none; stroke-width: 2.2; }
+        .brand-title { font-size: 0.94rem; font-weight: 800; color: #ffffff; line-height: 1.2; letter-spacing: -0.2px; }
+        .brand-sub { font-size: 0.68rem; color: #93c5fd; font-family: var(--font-mono); font-weight: 600; margin-top: 2px; }
+        .sidebar-close-btn {
+            display: none;
+            background: rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border-radius: 6px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        .sidebar-section-label {
+            font-size: 0.66rem;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            color: #93c5fd;
+            font-weight: 700;
+            padding: 16px 18px 8px;
+            opacity: 0.85;
+        }
+        .sidebar-nav { list-style: none; padding: 0 10px; flex: 1; overflow-y: auto; }
+        .sidebar-nav li { margin-bottom: 4px; }
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-size: 0.86rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .nav-link svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; flex-shrink: 0; }
+        .nav-link:hover { color: #ffffff; background: rgba(255, 255, 255, 0.10); }
+        .nav-link.active {
+            color: var(--navy-900);
+            background: #ffffff;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+        }
+        .nav-badge {
+            margin-left: auto;
+            background: #dc2626;
+            color: #ffffff;
+            border-radius: 999px;
+            padding: 1px 7px;
+            font-size: 0.68rem;
+            font-weight: 800;
+        }
+
+        .sidebar-footer {
+            padding: 12px 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            background: rgba(0, 0, 0, 0.15);
+            font-size: 0.72rem;
+            color: #cbd5e1;
+            line-height: 1.45;
+        }
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.52);
+            z-index: 190;
+        }
+        .sidebar-backdrop.active { display: block; }
+
+        /* ==================== MAIN CONTENT ==================== */
+        #mainWrapper {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow: hidden;
+            background: var(--bg-page);
+        }
+
+        /* Top Navbar (White with Navy Accents) */
+        .top-navbar {
+            min-height: 60px;
+            background: #ffffff;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            padding: 8px 18px;
+            gap: 10px;
+            flex-shrink: 0;
+            z-index: 50;
+            box-shadow: var(--shadow-sm);
+        }
+        .top-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .mobile-menu-btn {
+            display: none;
+            background: var(--navy-900);
+            color: #ffffff;
+            border: none;
+            border-radius: 7px;
+            padding: 7px 11px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .context-select { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+        .context-select label { color: var(--navy-900); font-weight: 700; white-space: nowrap; }
+        .context-select select {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            color: var(--text-heading);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            max-width: 220px;
+            cursor: pointer;
+        }
+        .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .sound-controls-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--navy-50);
+            padding: 4px 8px;
+            border-radius: 8px;
+            border: 1px solid #bfdbfe;
+            flex-wrap: wrap;
+        }
+        .live-clock {
+            font-family: var(--font-mono);
+            font-size: 0.80rem;
+            font-weight: 700;
+            color: var(--navy-900);
+            padding: 5px 10px;
+            background: var(--bg-subtle);
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+        .system-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            color: var(--text-heading);
+        }
+        .pulse-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+        }
+
+        /* ==================== PAGE PANES ==================== */
+        .page-pane {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 22px 28px;
+            display: none;
+        }
+        .page-pane.active { display: block; }
+        .pane-header { margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 10px; }
+        .pane-header h2 { font-size: 1.35rem; font-weight: 800; color: var(--navy-900); letter-spacing: -0.3px; }
+        .pane-header p { font-size: 0.85rem; color: var(--text-muted); margin-top: 3px; }
+
+        /* ==================== CARDS & GRIDS ==================== */
+        .metrics-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .metric-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-soft);
+            border-top: 3px solid var(--navy-800);
+            border-radius: 10px;
+            padding: 16px 18px;
+            box-shadow: var(--shadow-card);
+        }
+        .metric-label { font-size: 0.70rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; }
+        .metric-number { font-size: 1.75rem; font-weight: 800; color: var(--navy-900); margin-top: 4px; font-family: var(--font-mono); }
+        .metric-subtext { font-size: 0.74rem; color: var(--text-muted); margin-top: 4px; }
+
+        .split-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        .split-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .content-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            padding: 18px;
+            box-shadow: var(--shadow-card);
+            margin-bottom: 16px;
+            min-width: 0;
+        }
+        .card-header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-soft);
+        }
+        .card-header-bar h3 { font-size: 1.02rem; font-weight: 700; color: var(--navy-900); margin: 0; }
+
+        /* ==================== BUTTONS & INPUTS ==================== */
+        .btn-ui {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 14px;
+            border-radius: 7px;
+            border: 1px solid var(--border-color);
+            background: #ffffff;
+            color: var(--text-heading);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.14s ease;
+            text-decoration: none;
+            min-height: 36px;
+        }
+        .btn-ui:hover:not(:disabled) { background: var(--bg-subtle); border-color: var(--navy-700); }
+        .btn-ui:disabled { opacity: 0.55; cursor: not-allowed; }
+        .btn-ui.btn-sm-ui { padding: 5px 10px; font-size: 0.78rem; min-height: 30px; }
+        .btn-ui.btn-primary {
+            background: var(--navy-900);
+            color: #ffffff;
+            border-color: var(--navy-900);
+        }
+        .btn-ui.btn-primary:hover:not(:disabled) { background: var(--navy-800); border-color: var(--navy-800); }
+        .btn-ui.btn-accent {
+            background: var(--navy-700);
+            color: #ffffff;
+            border-color: var(--navy-700);
+        }
+        .btn-ui.btn-danger-ui {
+            background: #dc2626;
+            color: #ffffff;
+            border-color: #dc2626;
+        }
+        .btn-ui.btn-danger-ui:hover:not(:disabled) { background: #b91c1c; }
+        .btn-ui.active,
+        .btn-ui.active:hover:not(:disabled) {
+            background: var(--navy-900);
+            color: #ffffff;
+            border-color: var(--navy-900);
+        }
+
+        .form-row { margin-bottom: 12px; }
+        .form-row label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--navy-900);
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            margin-bottom: 5px;
+        }
+        .input-control {
+            width: 100%;
+            padding: 8px 11px;
+            border-radius: 7px;
+            border: 1px solid var(--border-color);
+            background: #ffffff;
+            color: var(--text-heading);
+            font-size: 0.85rem;
+            outline: none;
+        }
+        .input-control:focus { border-color: var(--navy-700); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12); }
+
+        /* ==================== STATUS PILLS ==================== */
+        .density-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            border: 1px solid transparent;
+        }
+        .density-pill.Low, .density-pill.NORMAL, .density-pill.CONNECTED, .density-pill.SENT {
+            background: var(--density-low-bg); color: var(--density-low-text); border-color: var(--density-low-border);
+        }
+        .density-pill.Moderate, .density-pill.Medium, .density-pill.NOT_TESTED, .density-pill.RECONNECTING {
+            background: var(--density-med-bg); color: var(--density-med-text); border-color: var(--density-med-border);
+        }
+        .density-pill.High {
+            background: var(--density-high-bg); color: var(--density-high-text); border-color: var(--density-high-border);
+        }
+        .density-pill.Critical, .density-pill.FAILED, .density-pill.UNREACHABLE, .density-pill.DISCONNECTED {
+            background: var(--density-crit-bg); color: var(--density-crit-text); border-color: var(--density-crit-border);
+        }
+
+        /* ==================== TABLES ==================== */
+        .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+        .data-table th {
+            text-align: left;
+            padding: 10px 10px;
+            background: var(--navy-900);
+            color: #ffffff;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .data-table th:first-child { border-top-left-radius: 6px; }
+        .data-table th:last-child { border-top-right-radius: 6px; }
+        .data-table td {
+            padding: 9px 10px;
+            border-bottom: 1px solid var(--border-soft);
+            vertical-align: middle;
+        }
+        .data-table tr:hover td { background: var(--navy-50); }
+
+        /* ==================== VIEWPORTS & MEDIA ==================== */
+        .stream-viewport {
+            position: relative;
+            width: 100%;
+            min-height: 320px;
+            max-height: 480px;
+            aspect-ratio: 4 / 3;
+            background: #091a3a;
+            border-radius: 9px;
+            overflow: hidden;
+            border: 2px solid var(--navy-800);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .stream-viewport img { width: 100%; height: 100%; object-fit: contain; display: block; }
+        .stream-standby-placeholder { text-align: center; padding: 30px; color: #cbd5e1; }
+        .stream-standby-placeholder svg { width: 44px; height: 44px; stroke: #60a5fa; fill: none; stroke-width: 1.6; margin-bottom: 10px; }
+        .stream-overlay-tag {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(9, 26, 58, 0.88);
+            color: #ffffff;
+            padding: 5px 10px;
+            border-radius: 6px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid rgba(147, 197, 253, 0.35);
+        }
+
+        .file-upload-box {
+            border: 2px dashed #94a3b8;
+            border-radius: 10px;
+            padding: 28px 18px;
+            text-align: center;
+            background: var(--bg-subtle);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .file-upload-box:hover { border-color: var(--navy-700); background: var(--navy-50); }
+        .file-upload-box svg { width: 34px; height: 34px; stroke: var(--navy-700); fill: none; stroke-width: 1.8; margin-bottom: 8px; }
+        .roi-canvas-container { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: #0f172a; text-align: center; }
+        #roiCanvas { max-width: 100%; cursor: crosshair; display: inline-block; }
+
+        .side-by-side-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+        .comparison-frame { border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; background: #091a3a; position: relative; }
+        .comparison-frame img { width: 100%; height: 220px; object-fit: contain; display: block; }
+        .comparison-label {
+            position: absolute;
+            top: 8px; left: 8px;
+            background: rgba(9, 26, 58, 0.90);
+            color: #ffffff;
+            font-size: 0.70rem;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 4px;
+        }
+
+        /* Maps & Search Dropdown */
+        #dashboardMap { width: 100%; height: 360px; border-radius: 8px; border: 1px solid var(--border-color); }
+        #locationsMap { width: 100%; height: 320px; border-radius: 8px; border: 1px solid var(--border-color); }
+        #osirisMap { width: 100%; height: 320px; border-radius: 8px; border: 1px solid var(--border-color); }
+        .map-coords-bar {
+            display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+            margin-top: 8px; padding: 7px 10px; background: var(--bg-subtle); border: 1px solid var(--border-soft); border-radius: 6px; font-size: 0.78rem;
+        }
+        .search-dropdown-menu {
+            position: absolute; top: 100%; left: 0; width: 310px; max-width: 85vw; max-height: 260px; overflow-y: auto;
+            background: #ffffff; border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+            z-index: 1000; margin-top: 4px;
+        }
+        .search-dropdown-item { padding: 8px 12px; cursor: pointer; border-bottom: 1px solid var(--border-soft); }
+        .search-dropdown-item:hover { background: var(--navy-50); }
+        .search-item-title { font-weight: 700; font-size: 0.82rem; color: var(--navy-900); }
+        .search-item-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+        /* Alert Cards & Guidance */
+        .alert-card-item {
+            display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px;
+            padding: 13px 15px; border-radius: 8px; border: 1px solid var(--border-soft);
+            border-left: 4px solid var(--navy-700); background: #ffffff; margin-bottom: 10px;
+        }
+        .alert-card-item.High { border-left-color: #f97316; background: #fff7ed; }
+        .alert-card-item.Critical { border-left-color: #dc2626; background: #fef2f2; }
+        .guidance-box { border-radius: 8px; padding: 13px 15px; margin-top: 12px; border-left: 4px solid var(--navy-800); background: var(--bg-subtle); }
+        .guidance-box.Low { border-left-color: #10b981; }
+        .guidance-box.High { border-left-color: #f97316; }
+        .guidance-box.Critical { border-left-color: #dc2626; }
+
+        .emergency-contact-card {
+            background: #ffffff; border: 1px solid var(--border-soft); border-top: 4px solid var(--navy-800);
+            border-radius: 10px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .emergency-contact-card.critical { border-top-color: #dc2626; }
+
+        .mode-tabs-bar {
+            display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+            background: #ffffff; padding: 8px; border-radius: 10px; border: 1px solid var(--border-soft);
+        }
+
+        /* ==================== RESPONSIVE BREAKPOINTS (MOBILE / TABLET / DESKTOP) ==================== */
+        @media (max-width: 960px) {
+            body { flex-direction: column; }
+            #sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                transform: translateX(-100%);
+                width: 265px;
+            }
+            #sidebar.open { transform: translateX(0); }
+            .sidebar-close-btn { display: inline-block; }
+            .mobile-menu-btn { display: inline-flex; align-items: center; gap: 6px; }
+            .split-grid, .split-grid-3 { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .page-pane { padding: 14px 12px 24px; }
+            .top-navbar { padding: 8px 12px; }
+            .side-by-side-grid { grid-template-columns: 1fr; }
+            .metrics-row { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .context-select select { max-width: 155px; }
+            .live-clock { display: none; }
+            .stream-viewport { min-height: 220px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="toggleMobileSidebar(false)"></div>
+
+    <!-- CLEAN 7-SECTION NAVY-BLUE SIDEBAR -->
+    <aside id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-logo-row">
+                <div class="brand-icon-box">
+                    <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+                </div>
+                <div>
+                    <div class="brand-title">Crowd Management System</div>
+                    <div class="brand-sub">Head-Vision Safety v3.0</div>
+                </div>
+            </div>
+            <button class="sidebar-close-btn" onclick="toggleMobileSidebar(false)" aria-label="Close Menu">✕</button>
+        </div>
+
+        <div class="sidebar-section-label">Navigation</div>
+        <ul class="sidebar-nav">
+            <li>
+                <a class="nav-link active" data-target="dashboardView" id="navDashboard">
+                    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a class="nav-link" data-target="liveMonitoringView" id="navLiveMonitoring">
+                    <svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                    <span>Live Monitoring</span>
+                </a>
+            </li>
+            <li>
+                <a class="nav-link" data-target="cameraManagementView" id="navCameraMgmt">
+                    <svg viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+                    <span>Camera Management</span>
+                </a>
+            </li>
+            <li>
+                <a class="nav-link" data-target="osirisView" id="navOsirisCctv">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                    <span>OSIRIS CCTV Monitoring</span>
+                </a>
+            </li>
+            <li>
+                <a class="nav-link" data-target="alertsView" id="navAlerts">
+                    <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                    <span>Crowd Alerts</span>
+                    <span class="nav-badge" id="sidebarAlertBadge" style="display:none;">0</span>
+                </a>
+            </li>
+            <li>
+                <a class="nav-link" data-target="emailSettingsView" id="navEmailSettings">
+                    <svg viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    <span>Email Settings</span>
+                </a>
+            </li>
+            <li>
+                <a class="nav-link" data-target="reportsView" id="navReports">
+                    <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+                    <span>Reports</span>
+                </a>
+            </li>
+            <li>
+                <a class="nav-link" data-target="systemSettingsView" id="navSystemSettings">
+                    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+                    <span>System Settings</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-footer">
+            <div style="font-weight:700; color:#ffffff; margin-bottom:2px;">Engine Status</div>
+            <div id="sidebarModelStatus">YOLOv8 Head-Only ONNX</div>
+            <div style="font-size:0.68rem; color:#93c5fd; margin-top:2px;">Anonymous Counting &bull; No Face ID</div>
+        </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main id="mainWrapper">
+        <!-- Top Header Bar -->
+        <header class="top-navbar">
+            <div class="top-left">
+                <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileSidebar(true)">☰ Menu</button>
+                <div class="context-select">
+                    <label for="activeLocationSelector">Site:</label>
+                    <select id="activeLocationSelector">
+                        <option value="">All Monitored Locations</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="top-right">
+                <div class="sound-controls-bar">
+                    <button class="btn-ui btn-sm-ui" id="btnSoundToggle" onclick="toggleSoundEngine()" title="Mute / Unmute Warning Sound">
+                        <span id="soundToggleIcon">🔊</span>
+                        <span id="soundToggleLabel">Sound: ON</span>
+                    </button>
+                    <div style="display:inline-flex; align-items:center; gap:4px; font-size:0.74rem; color:var(--navy-900);">
+                        <input type="range" id="soundVolumeSlider" min="0" max="100" value="80" style="width:60px; accent-color:var(--navy-800);" oninput="onVolumeSliderChange(this.value)" title="Volume" />
+                        <span id="soundVolumeDisplay" style="font-family:var(--font-mono); font-weight:700;">80%</span>
+                    </div>
+                    <select id="soundProfileSelect" class="input-control" style="width:auto; padding:3px 7px; font-size:0.74rem; height:28px;" onchange="onAlertSoundProfileChange(this.value)" title="Select Alert Sound">
+                        <option value="dispatch_chime">Dispatch Chime</option>
+                        <option value="security_klaxon">Hi-Lo Security Klaxon</option>
+                        <option value="sonar_ping">Control Sonar Ping</option>
+                        <option value="digital_buzzer">Digital Staccato Buzzer</option>
+                        <option value="bell_gong">Station Transit Bell</option>
+                    </select>
+                    <button class="btn-ui btn-sm-ui" id="btnTestSound" onclick="testAlertAudio()">🔔 Test Sound</button>
+                    <button class="btn-ui btn-sm-ui btn-primary" id="btnAcknowledgeAlert" onclick="acknowledgeActiveAlert()">✅ Acknowledge</button>
+                </div>
+
+                <a id="navEmergencyCallBtn" href="tel:112" class="btn-ui btn-sm-ui btn-danger-ui">📞 Call 112</a>
+                <div class="live-clock" id="liveClockDisplay">--:--:--</div>
+                <span class="system-pill" id="cameraStatusPill">
+                    <span class="pulse-indicator" id="camStatusDot" style="background:#64748b;"></span>
+                    <span id="camStatusText">Standby</span>
+                </span>
+            </div>
+        </header>
+
+        <!-- Global Repeating CROWD ALERT Banner (Active Across All Views) -->
+        <div id="activeSurgeAlertBanner" style="display:none; background:#fef2f2; border:1px solid #fecaca; border-left:6px solid #dc2626; padding:12px 18px; border-radius:8px; margin:12px 20px 0 20px; flex-shrink:0;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px;">
+                <div style="flex:1; min-width:240px;">
+                    <div style="font-weight:800; color:#b91c1c; font-size:1.0rem; display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span id="surgeBannerIcon">🚨</span>
+                        <span id="surgeBannerTitle">CROWD ALERT</span>
+                        <span class="density-pill Critical" id="surgeBannerBadge">CROWD ALERT</span>
+                        <span id="surgeBannerCountdown" style="background:#fee2e2; color:#991b1b; border:1px solid #fca5a5; padding:2px 9px; border-radius:999px; font-size:0.75rem; font-family:var(--font-mono); font-weight:700;">⏱ Next alert in: 30s</span>
+                    </div>
+                    <div id="surgeBannerMessage" style="font-size:0.86rem; color:#7f1d1d; margin-top:4px;"></div>
+                    <div id="surgeBannerDirectives" style="background:#ffffff; border:1px solid #fecaca; border-radius:6px; padding:7px 10px; margin-top:6px; font-size:0.80rem; color:#991b1b;"></div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <a id="bannerEmergencyCallBtn" href="tel:112" class="btn-ui btn-sm-ui btn-danger-ui">📞 Emergency Call (112)</a>
+                    <a id="bannerNearbyServicesBtn" href="https://www.google.com/maps/search/?api=1&query=hospital+near+13.9326,75.5750" target="_blank" rel="noopener noreferrer" class="btn-ui btn-sm-ui">🏥 Nearby Services</a>
+                    <button class="btn-ui btn-sm-ui btn-primary" onclick="acknowledgeActiveAlert()">✅ Acknowledge Alert</button>
+                    <button class="btn-ui btn-sm-ui" onclick="dismissSurgeBanner()">Hide</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- =========================================================
+             1. DASHBOARD VIEW
+             ========================================================= -->
+        <section id="dashboardView" class="page-pane active">
+            <div class="pane-header">
+                <div>
+                    <h2>Dashboard Overview</h2>
+                    <p>Real-time SQLite telemetry, interactive Google Maps location monitoring, and anonymous head-count analytics.</p>
+                </div>
+            </div>
+
+            <div class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-label">Cumulative Logged Heads</div>
+                    <div class="metric-number" id="statTotalDetected">0</div>
+                    <div class="metric-subtext">Real SQLite telemetry records</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Active Monitoring Streams</div>
+                    <div class="metric-number" id="statActiveSessions">0</div>
+                    <div class="metric-subtext" id="statCameraSub">Standby</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Registered Locations</div>
+                    <div class="metric-number" id="statTotalLocations">0</div>
+                    <div class="metric-subtext">Monitored public venues</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Unresolved Crowd Alerts</div>
+                    <div class="metric-number" id="statHighDensity" style="color:#dc2626;">0</div>
+                    <div class="metric-subtext" id="statHighDensitySub">All corridors nominal</div>
+                </div>
+            </div>
+
+            <!-- Interactive Map + Location Crowd Analyzer -->
+            <div class="split-grid">
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Google Maps Monitoring Map</h3>
+                        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                            <div style="display:inline-flex; border:1px solid var(--border-color); border-radius:6px; overflow:hidden; background:#ffffff;">
+                                <button class="btn-ui btn-sm-ui active" id="btnLayerGoogleDash" style="border:none; border-radius:0;" onclick="switchMapLayer('google_road', 'dashboard')">Google Map</button>
+                                <button class="btn-ui btn-sm-ui" id="btnLayerSatDash" style="border:none; border-radius:0; border-left:1px solid var(--border-soft);" onclick="switchMapLayer('google_satellite', 'dashboard')">Satellite</button>
+                                <button class="btn-ui btn-sm-ui" id="btnLayerOsmDash" style="border:none; border-radius:0; border-left:1px solid var(--border-soft);" onclick="switchMapLayer('osm', 'dashboard')">OSM</button>
+                            </div>
+                            <div style="position:relative;" class="search-wrapper">
+                                <div style="display:inline-flex; align-items:center; border:1px solid var(--border-color); border-radius:6px; padding:2px 6px; background:#ffffff;">
+                                    <input type="text" id="mapSearchInputDash" placeholder="Search Google Maps / Places..." style="border:none; outline:none; font-size:0.80rem; padding:3px 6px; width:165px;" oninput="onSearchInput(event, 'dashboard')" onkeydown="handleMapSearch(event, 'dashboard')" />
+                                    <button class="btn-ui btn-sm-ui" style="border:none; padding:2px 5px; min-height:auto;" onclick="executeMapSearch('dashboard')">🔍</button>
+                                </div>
+                                <div id="mapSearchResultsDash" class="search-dropdown-menu" style="display:none;"></div>
+                            </div>
+                            <button class="btn-ui btn-sm-ui btn-primary" id="btnLiveLocationDash" onclick="useLiveLocation('dashboard')">📍 GPS</button>
+                        </div>
+                    </div>
+                    <div id="dashboardMap"></div>
+                    <div class="map-coords-bar">
+                        <span>📍 <strong id="coordPlaceDash" style="color:var(--navy-900);">City Center Mall</strong></span>
+                        <span id="coordDisplayDash" style="font-family:var(--font-mono); color:var(--navy-800); font-weight:700;">13.932600, 75.575000</span>
+                    </div>
+                </div>
+
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <div>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <h3 id="dashSelectedLocName">City Center Mall</h3>
+                                <span class="density-pill Low" id="dashSelectedLocBadge">NORMAL</span>
+                            </div>
+                            <div id="dashSelectedLocAddress" style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Click map or search to select a location</div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button class="btn-ui btn-sm-ui btn-primary" onclick="monitorSelectedLocationDash()">📹 Live Feed</button>
+                            <button class="btn-ui btn-sm-ui" onclick="document.getElementById('dashCrowdImageInput').click()">📷 Upload Photo</button>
+                            <input type="file" id="dashCrowdImageInput" accept=".jpg,.jpeg,.png" style="display:none;" onchange="handleDashCrowdImageUpload(event)" />
+                        </div>
+                    </div>
+
+                    <div id="dashLocEmptyState" style="text-align:center; padding:28px 14px; background:var(--bg-subtle); border:1px dashed var(--border-color); border-radius:8px;">
+                        <h4 style="color:var(--navy-900); margin-bottom:6px;">Location: <span id="dashEmptyLocName">City Center Mall</span></h4>
+                        <p id="dashEmptyDesc" style="font-size:0.82rem; color:var(--text-muted); margin-bottom:12px;">Upload a site photo or open Live Feed for real camera head-only detection.</p>
+                        <button class="btn-ui btn-sm-ui btn-primary" onclick="document.getElementById('dashCrowdImageInput').click()">📷 Upload Real Photo</button>
+                    </div>
+
+                    <div id="dashLocAnalysisContent" style="display:none;">
+                        <div class="side-by-side-grid" style="margin-bottom:10px;">
+                            <div class="comparison-frame" style="height:190px;">
+                                <span class="comparison-label" id="dashOrigBadgeOverlay">REAL UPLOAD</span>
+                                <img id="dashOriginalImgPreview" alt="Original Location" style="height:190px;" />
+                            </div>
+                            <div class="comparison-frame" style="height:190px;">
+                                <span class="comparison-label">HEAD DETECTION (YOLOV8-HEAD)</span>
+                                <img id="dashProcessedImgPreview" alt="Detected Heads" style="height:190px;" />
+                            </div>
+                        </div>
+                        <div class="metrics-row" style="grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:10px;">
+                            <div style="background:var(--bg-subtle); padding:8px; border-radius:6px; border:1px solid var(--border-soft);">
+                                <div class="metric-label">Heads</div>
+                                <div id="dashHeadcountVal" style="font-size:1.3rem; font-weight:800; color:var(--navy-900); font-family:var(--font-mono);">0</div>
+                            </div>
+                            <div style="background:var(--bg-subtle); padding:8px; border-radius:6px; border:1px solid var(--border-soft);">
+                                <div class="metric-label">Status</div>
+                                <div id="dashStatusTitle" style="font-size:0.9rem; font-weight:800; color:#10b981; margin-top:4px;">NORMAL</div>
+                            </div>
+                            <div style="background:var(--bg-subtle); padding:8px; border-radius:6px; border:1px solid var(--border-soft);">
+                                <div class="metric-label">Speed</div>
+                                <div id="dashConfidenceVal" style="font-size:0.95rem; font-weight:800; color:var(--navy-800); margin-top:4px;">--</div>
+                            </div>
+                            <div style="background:var(--bg-subtle); padding:8px; border-radius:6px; border:1px solid var(--border-soft);">
+                                <div class="metric-label">Time</div>
+                                <div id="dashAnalysisTime" style="font-size:0.80rem; font-weight:700; color:var(--text-muted); margin-top:6px;">--:--:--</div>
+                            </div>
+                        </div>
+                        <div style="display:flex; justify-content:flex-end; align-items:center; flex-wrap:wrap; gap:6px;">
+                            <button class="btn-ui btn-sm-ui btn-primary" onclick="acknowledgeActiveAlert()">✅ Acknowledge Alert</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Real Charts Row (Strictly from SQLite) -->
+            <div class="split-grid">
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Recent Headcount Telemetry Trend</h3>
+                        <span class="density-pill Low">SQLite Live Data</span>
+                    </div>
+                    <div style="height:240px; position:relative;">
+                        <canvas id="crowdTimelineChart"></canvas>
+                    </div>
+                </div>
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Crowd Tier Distribution</h3>
+                    </div>
+                    <div style="height:200px; position:relative;">
+                        <canvas id="densityPieChart"></canvas>
+                    </div>
+                    <div style="display:flex; justify-content:space-around; margin-top:10px; font-size:0.76rem; font-weight:700;">
+                        <span style="color:#10b981;">● Normal</span>
+                        <span style="color:#f59e0b;">● Moderate</span>
+                        <span style="color:#f97316;">● High Alert</span>
+                        <span style="color:#dc2626;">● Critical</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Recent Telemetry & Alerts -->
+            <div class="split-grid">
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Recent Monitoring Captures</h3>
+                        <button class="btn-ui btn-sm-ui" onclick="loadRecentImageHistory()">Refresh</button>
+                    </div>
+                    <div class="table-scroll" style="max-height:260px;">
+                        <table class="data-table">
+                            <thead><tr><th>Preview</th><th>Location</th><th>Heads</th><th>Status</th><th>Time</th><th>View</th></tr></thead>
+                            <tbody id="dashMonitoringHistoryTable"><tr><td colspan="6" style="text-align:center; color:#64748b;">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Recent Crowd Alerts</h3>
+                        <button class="btn-ui btn-sm-ui" onclick="loadAlerts()">Refresh</button>
+                    </div>
+                    <div class="table-scroll" style="max-height:260px;">
+                        <table class="data-table">
+                            <thead><tr><th>Level</th><th>Location</th><th>Heads</th><th>Time</th><th>Status</th><th>Action</th></tr></thead>
+                            <tbody id="dashAlertsHistoryTable"><tr><td colspan="6" style="text-align:center; color:#64748b;">Loading...</td></tr></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             2. LIVE MONITORING VIEW (CAMERA / USB / RTSP + IMAGE + VIDEO)
+             ========================================================= -->
+        <section id="liveMonitoringView" class="page-pane">
+            <div class="pane-header">
+                <div>
+                    <h2>Live Monitoring & Crowd Head Counting</h2>
+                    <p>Fast YuNet neural head detection for laptop/USB webcams, authorized RTSP/DVR/NVR CCTV feeds, uploaded images, and surveillance videos.</p>
+                </div>
+            </div>
+
+            <!-- 3-Way Sub-Mode Switcher -->
+            <div class="mode-tabs-bar">
+                <button class="btn-ui active" id="btnSubTabCamera" onclick="switchLiveSubTab('camera')">📹 Live Camera / USB / CCTV Stream</button>
+                <button class="btn-ui" id="btnSubTabImage" onclick="switchLiveSubTab('image')">🖼️ Image Upload & ROI</button>
+                <button class="btn-ui" id="btnSubTabVideo" onclick="switchLiveSubTab('video')">🎞️ Video Upload & Frame Player</button>
+            </div>
+
+            <!-- SUB-TAB A: LIVE CAMERA / USB / RTSP -->
+            <div id="liveSubCamera">
+                <div class="split-grid" style="grid-template-columns: 1.45fr 1fr;">
+                    <div class="content-card">
+                        <div class="card-header-bar">
+                            <h3>Real-Time Video Surveillance</h3>
+                            <select id="camSensitivitySelect" class="input-control" style="width:auto; padding:4px 8px; font-size:0.78rem;">
+                                <option value="normal">Sensitivity: Normal</option>
+                                <option value="sensitive">Sensitivity: Dense / Distant</option>
+                                <option value="strict">Sensitivity: Strict</option>
+                            </select>
+                        </div>
+
+                        <!-- Hardware Source Options -->
+                        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:10px; font-size:0.82rem; padding:8px 10px; background:var(--bg-subtle); border-radius:7px; border:1px solid var(--border-soft);">
+                            <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--navy-900); cursor:pointer;">
+                                <input type="radio" name="cameraSourceMode" value="browser" id="camModeBrowser" checked onchange="onCameraSourceModeChange()" /> Browser WebCam
+                            </label>
+                            <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--navy-900); cursor:pointer;">
+                                <input type="radio" name="cameraSourceMode" value="backend" id="camModeBackend" onchange="onCameraSourceModeChange()" /> USB / Laptop OpenCV
+                            </label>
+                            <label style="display:inline-flex; align-items:center; gap:5px; font-weight:700; color:var(--navy-900); cursor:pointer;">
+                                <input type="radio" name="cameraSourceMode" value="cctv" id="camModeCctv" onchange="onCameraSourceModeChange()" /> RTSP / IP / DVR / NVR
+                            </label>
+                            <select id="liveSavedCameraSelect" class="input-control" style="width:auto; max-width:230px; padding:4px 8px; font-size:0.76rem; margin-left:auto;" onchange="applySavedCameraSelection()">
+                                <option value="">Saved Cameras (Quick Load)...</option>
+                            </select>
+                        </div>
+
+                        <!-- Browser Secure-Context Compatibility Notice (dynamically shown if accessed on non-localhost HTTP) -->
+                        <div id="browserCompatWarningBox" style="display:none; background:#fffbeb; border:1px solid #fde68a; border-left:4px solid #d97706; padding:9px 12px; border-radius:6px; margin-bottom:10px; font-size:0.78rem; color:#92400e;"></div>
+
+                        <!-- RTSP / CCTV Stream Input -->
+                        <div id="cctvStreamConfigRow" style="display:none; margin-bottom:10px; padding:10px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:7px;">
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                                <input type="text" id="cctvStreamUrlInput" class="input-control" style="flex:1; min-width:220px;" placeholder="rtsp://username:password@192.168.1.50:554/Streaming/Channels/101" />
+                                <button class="btn-ui btn-sm-ui" onclick="testLiveCctvInput()">🔌 Test Stream</button>
+                            </div>
+                            <div id="cctvTestFeedback" style="font-size:0.74rem; margin-top:5px; color:var(--text-muted);">
+                                Supports authorized IP cameras, Hikvision/Dahua DVR/NVR RTSP channels, and HTTP MJPEG feeds.
+                            </div>
+                        </div>
+
+                        <!-- Viewport -->
+                        <div class="stream-viewport" id="videoViewport">
+                            <div class="stream-standby-placeholder" id="cameraPlaceholder">
+                                <svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                                <h4 style="color:#ffffff; margin-bottom:4px;">Camera Standby</h4>
+                                <p style="font-size:0.80rem; color:#93c5fd;">Select a camera source above and click Start Camera.</p>
+                            </div>
+                            <div id="browserWebcamWrap" style="display:none; position:relative; width:100%; height:100%;">
+                                <video id="browserWebcamVideo" autoplay playsinline muted style="width:100%; height:100%; object-fit:contain; display:block;"></video>
+                                <canvas id="browserOverlayCanvas" style="position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none;"></canvas>
+                            </div>
+                            <img id="liveVideoFeed" style="display:none;" alt="Live Surveillance Feed" />
+                            <div class="stream-overlay-tag" id="liveHudStrip" style="display:none;">
+                                <span class="pulse-indicator"></span>
+                                <span id="hudCameraStatus">LIVE</span>
+                                <span>|</span>
+                                <span>STATUS: <strong id="hudDensityLevel">NORMAL</strong></span>
+                            </div>
+                        </div>
+
+                        <div id="cameraErrorBox" style="display:none; background:#fef2f2; border:1px solid #fecaca; border-left:4px solid #dc2626; padding:10px 12px; border-radius:6px; margin-top:10px; font-size:0.82rem; color:#991b1b;"></div>
+                        <div id="cameraDarkWarning" style="display:none; background:#fffbeb; border:1px solid #fde68a; border-left:4px solid #f59e0b; padding:10px 12px; border-radius:6px; margin-top:10px; font-size:0.80rem; color:#92400e;">
+                            ⚠️ Camera brightness is very low (&lt;25). Check privacy shutter or lighting.
+                        </div>
+
+                        <!-- Camera Action Toolbar -->
+                        <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; align-items:center;">
+                            <button class="btn-ui btn-primary" id="btnStartCamera" onclick="startCameraMonitoring()">▶ Start Camera</button>
+                            <button class="btn-ui btn-danger-ui" id="btnStopCamera" onclick="stopCameraMonitoring()" disabled>⏹ Stop Camera</button>
+                            <select id="cameraDeviceSelect" class="input-control" style="width:auto; max-width:220px; padding:4px 8px; font-size:0.78rem;" onchange="onCameraDeviceSelectChange()" title="Select Webcam Device">
+                                <option value="">Default Front Camera</option>
+                            </select>
+                            <button class="btn-ui" id="btnSwitchCamera" onclick="switchCameraDevice()">🔄 Switch Camera</button>
+                            <span id="activeCameraDeviceLabel" style="font-size:0.74rem; color:var(--text-muted); margin-left:auto;"></span>
+                        </div>
+                    </div>
+
+                    <!-- Diagnostics Sidebar -->
+                    <div class="content-card">
+                        <div class="card-header-bar">
+                            <h3>Live Telemetry & Speed</h3>
+                            <span class="density-pill Low" id="camDensityBadge">NORMAL</span>
+                        </div>
+
+                        <div style="margin-bottom:12px;">
+                            <div class="metric-label">Camera Connection Status</div>
+                            <div id="camDetailStatus" style="font-size:0.96rem; font-weight:700; color:var(--navy-900); margin-top:3px;">Standby (Disconnected)</div>
+                        </div>
+
+                        <div class="metrics-row" style="grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                            <div style="padding:10px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px;">
+                                <div class="metric-label">Visible Heads</div>
+                                <div id="camLiveCount" style="font-size:2.0rem; font-weight:800; color:var(--navy-900); font-family:var(--font-mono);">--</div>
+                            </div>
+                            <div style="padding:10px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px;">
+                                <div class="metric-label">Session Peak</div>
+                                <div id="camPeakCount" style="font-size:2.0rem; font-weight:800; color:#ea580c; font-family:var(--font-mono);">0</div>
+                            </div>
+                        </div>
+
+                        <div class="metrics-row" style="grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+                            <div style="padding:9px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px;">
+                                <div class="metric-label">Actual FPS</div>
+                                <div id="camFps" style="font-size:1.0rem; font-weight:800; color:var(--navy-800); font-family:var(--font-mono);">0.0 FPS</div>
+                            </div>
+                            <div style="padding:9px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px;">
+                                <div class="metric-label">Inference Time</div>
+                                <div id="camInferenceMs" style="font-size:1.0rem; font-weight:800; color:var(--navy-800); font-family:var(--font-mono);">-- ms</div>
+                            </div>
+                        </div>
+
+                        <div class="guidance-box Low" id="camAwarenessCard" style="margin-top:8px;">
+                            <div class="metric-label">Staff Recommendation</div>
+                            <div id="camAwarenessHeadline" style="font-size:0.90rem; font-weight:700; color:var(--navy-900); margin-top:3px;">ALL CORRIDORS NOMINAL</div>
+                            <div id="camAwarenessDirective" style="font-size:0.80rem; color:var(--text-body); margin-top:3px;">Monitoring flow within configured threshold.</div>
+                        </div>
+
+                        <div style="margin-top:12px; padding:12px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px;" id="camPeakCaptureCard">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                                <span class="metric-label">Highest Peak Snapshot</span>
+                                <span class="density-pill Critical" id="highestPeakBadge" style="display:none;">PEAK: 0</span>
+                            </div>
+                            <div id="highestPeakPlaceholder" style="font-size:0.78rem; color:var(--text-muted);">Peak head-count frame saves automatically here.</div>
+                            <div id="highestPeakContent" style="display:none;">
+                                <img id="highestPeakSnapshotImg" src="" style="width:100%; max-height:130px; object-fit:cover; border-radius:6px; border:1px solid var(--border-color);" alt="Peak" />
+                                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-size:0.76rem;">
+                                    <span id="highestPeakSummary" style="font-weight:700; color:#dc2626;">Peak: 0</span>
+                                    <a id="highestPeakFullLink" href="#" target="_blank" class="btn-ui btn-sm-ui">Inspect</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-TAB B: IMAGE UPLOAD & ROI -->
+            <div id="liveSubImage" style="display:none;">
+                <div class="split-grid">
+                    <div class="content-card">
+                        <div class="card-header-bar">
+                            <h3>Upload Image & ROI</h3>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <select id="imageLocationSelector" class="input-control" style="width:auto; padding:4px 8px; font-size:0.78rem;"><option value="">Global / Unassigned</option></select>
+                                <input type="number" id="imageAreaSqm" class="input-control" placeholder="Area (m²)" style="width:95px; padding:4px 8px; font-size:0.78rem;" min="1" step="any" />
+                                <select id="imageSensitivity" class="input-control" style="width:auto; padding:4px 8px; font-size:0.78rem;">
+                                    <option value="normal">Normal</option>
+                                    <option value="sensitive">Sensitive</option>
+                                    <option value="strict">Strict</option>
+                                </select>
+                                <button class="btn-ui btn-sm-ui" onclick="resetROI()">Full Frame</button>
+                                <button class="btn-ui btn-sm-ui btn-primary" id="btnAnalyzeImage" onclick="submitImageAnalysis()" disabled>Detect Heads</button>
+                            </div>
+                        </div>
+                        <div class="file-upload-box" id="dropzone" onclick="document.getElementById('imageFileInput').click()">
+                            <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                            <h4 style="color:var(--navy-900);">Drop Crowd Photo Here or Click to Browse</h4>
+                            <p style="font-size:0.80rem; color:var(--text-muted);">Supports JPG, JPEG, PNG (max 25 MB)</p>
+                            <input type="file" id="imageFileInput" accept=".jpg,.jpeg,.png" style="display:none;" onchange="handleFileSelect(event)" />
+                        </div>
+                        <div id="imageUploadError" style="display:none; background:#fef2f2; border:1px solid #fecaca; padding:9px 12px; border-radius:6px; margin-top:10px; font-size:0.80rem; color:#991b1b;"></div>
+                        <div id="imageProgressContainer" style="display:none; margin-top:10px;">
+                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:4px;">
+                                <span id="imageProgressLabel" style="font-weight:600;">Uploading...</span>
+                                <span id="imageProgressPercent" style="font-family:var(--font-mono);">0%</span>
+                            </div>
+                            <div style="height:7px; background:#e2e8f0; border-radius:4px; overflow:hidden;">
+                                <div id="imageProgressBar" style="height:100%; width:0%; background:var(--navy-700);"></div>
+                            </div>
+                        </div>
+                        <div id="roiContainer" style="display:none; margin-top:12px;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+                                <span style="font-size:0.78rem; font-weight:600; color:var(--navy-800);">Drag on image for optional ROI, or click Detect Heads</span>
+                                <div style="display:flex; gap:6px;">
+                                    <button class="btn-ui btn-sm-ui" onclick="clearImageSelection(true)">📂 Another</button>
+                                    <button class="btn-ui btn-sm-ui btn-danger-ui" onclick="clearImageSelection(false)">✕ Clear</button>
+                                </div>
+                            </div>
+                            <div class="roi-canvas-container"><canvas id="roiCanvas"></canvas></div>
+                            <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:0.76rem; font-family:var(--font-mono); color:var(--text-muted);">
+                                <span id="roiCoordinatesLabel">ROI: Entire Frame</span>
+                                <span id="imageDimensionsLabel"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="content-card">
+                        <div class="card-header-bar">
+                            <h3>Head Detection Result</h3>
+                            <span class="density-pill Low" id="resultDensityBadge">--</span>
+                        </div>
+                        <div id="analysisEmptyState" style="text-align:center; padding:40px 16px; color:var(--text-muted);">Upload an image to detect heads and count people.</div>
+                        <div id="analysisResultContent" style="display:none;">
+                            <div class="side-by-side-grid">
+                                <div class="comparison-frame"><span class="comparison-label">ORIGINAL</span><img id="originalImagePreview" alt="Original" /></div>
+                                <div class="comparison-frame"><span class="comparison-label">DETECTED HEADS</span><img id="processedImagePreview" alt="Processed" /></div>
+                            </div>
+                            <div style="display:flex; justify-content:flex-end; margin-bottom:10px;">
+                                <a id="btnInspectSideBySide" href="#" target="_blank" class="btn-ui btn-sm-ui" style="display:none;">🔍 High-Res Side-by-Side</a>
+                            </div>
+                            <div class="metrics-row" style="grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:12px;">
+                                <div class="metric-card" style="padding:10px;"><div class="metric-label">Heads</div><div class="metric-number" id="resultHeadcount" style="font-size:1.4rem;">0</div><div class="metric-subtext" id="resultBoxesSub">0 boxes</div></div>
+                                <div class="metric-card" style="padding:10px;"><div class="metric-label">Area</div><div class="metric-number" id="resultAreaSqm" style="font-size:1.2rem;">--</div></div>
+                                <div class="metric-card" style="padding:10px;"><div class="metric-label">Density</div><div class="metric-number" id="resultDensityPerSqm" style="font-size:1.2rem; color:#d97706;">--</div></div>
+                                <div class="metric-card" style="padding:10px;"><div class="metric-label">Status</div><div class="metric-number" id="resultDensityTitle" style="font-size:1.05rem;">NORMAL</div></div>
+                            </div>
+                            <div class="guidance-box Low" id="resultGuidanceBox">
+                                <div id="resultAwarenessHeadline" style="font-weight:700; color:var(--navy-900);">NOMINAL</div>
+                                <div id="resultAwarenessDirective" style="font-size:0.80rem; margin-top:4px;"></div>
+                                <div id="resultActionsList" style="font-size:0.78rem; margin-top:6px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SUB-TAB C: VIDEO UPLOAD & FRAME PLAYER -->
+            <div id="liveSubVideo" style="display:none;">
+                <div class="split-grid">
+                    <div class="content-card">
+                        <div class="card-header-bar">
+                            <h3>Surveillance Video Upload</h3>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <select id="videoLocationSelector" class="input-control" style="width:auto; padding:4px 8px; font-size:0.78rem;"><option value="">Global / Unassigned</option></select>
+                                <input type="number" id="videoAreaSqm" class="input-control" placeholder="Area (m²)" style="width:95px; padding:4px 8px; font-size:0.78rem;" min="1" step="any" />
+                                <select id="videoSampleInterval" class="input-control" style="width:auto; padding:4px 8px; font-size:0.78rem;">
+                                    <option value="0.0" selected>Every Frame — 100% Complete Video</option>
+                                    <option value="0.2">5 frames/sec (Fast Full Video)</option>
+                                    <option value="0.5">2 frames/sec</option>
+                                    <option value="1.0">1 frame/sec</option>
+                                    <option value="2.0">0.5 frame/sec</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="file-upload-box" id="videoDropzone" onclick="document.getElementById('videoFileInput').click()">
+                            <svg viewBox="0 0 24 24"><polygon points="23 7 16 12 23 17 23 7"></polygon><rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect></svg>
+                            <h4 style="color:var(--navy-900);">Drop Video Here or Click to Browse</h4>
+                            <p style="font-size:0.80rem; color:var(--text-muted);">Supports MP4, AVI, MOV, MKV, WEBM (max 100 MB)</p>
+                            <input type="file" id="videoFileInput" accept=".mp4,.avi,.mov,.mkv,.webm" style="display:none;" onchange="handleVideoFileSelect(event)" />
+                        </div>
+                        <div id="videoUploadError" style="display:none; background:#fef2f2; border:1px solid #fecaca; padding:9px 12px; border-radius:6px; margin-top:10px; font-size:0.80rem; color:#991b1b;"></div>
+                        <div id="videoFileInfo" style="display:none; margin-top:12px; padding:12px; background:var(--bg-subtle); border-radius:8px; border:1px solid var(--border-soft);">
+                            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                                <div><strong id="videoSelectedFileName">video.mp4</strong> <span id="videoSelectedFileSize" style="font-size:0.78rem; color:var(--text-muted);"></span></div>
+                                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                    <button class="btn-ui btn-sm-ui" onclick="clearVideoSelection(true)">📂 Another</button>
+                                    <button class="btn-ui btn-sm-ui btn-danger-ui" onclick="clearVideoSelection(false)">✕ Clear</button>
+                                    <button class="btn-ui btn-primary" id="btnProcessVideo" onclick="submitVideoAnalysis()">🚀 Analyze Video</button>
+                                </div>
+                            </div>
+                            <video id="videoPreUploadPreview" controls style="width:100%; max-height:220px; border-radius:6px; background:#091a3a;"></video>
+                        </div>
+                        <div id="videoProgressContainer" style="display:none; margin-top:12px;">
+                            <div style="display:flex; justify-content:space-between; font-size:0.78rem; margin-bottom:4px;">
+                                <span id="videoProgressLabel" style="font-weight:600;">Processing video...</span>
+                                <span id="videoProgressPercent" style="font-family:var(--font-mono);">0%</span>
+                            </div>
+                            <div style="height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden;">
+                                <div id="videoProgressBar" style="height:100%; width:0%; background:var(--navy-700);"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="content-card">
+                        <div class="card-header-bar">
+                            <h3>Annotated Video Playback</h3>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <span id="videoProcessingStatsText" style="font-family:var(--font-mono); font-size:0.74rem; color:var(--text-muted);"></span>
+                                <span class="density-pill Low" id="videoDensityBadge">--</span>
+                            </div>
+                        </div>
+                        <div id="videoAnalysisEmptyState" style="text-align:center; padding:40px 16px; color:var(--text-muted);">Upload a video to see frame-by-frame head boxes and automatic alerts.</div>
+                        <div id="videoAnalysisResultContent" style="display:none;">
+                            <div style="position:relative; border-radius:8px; overflow:hidden; background:#091a3a; border:2px solid var(--navy-800); margin-bottom:10px;">
+                                <video id="videoAnnotatedPlayer" controls playsinline style="width:100%; max-height:310px; display:none; background:#091a3a;"></video>
+                                <img id="videoPeakSnapshotImg" src="" alt="Annotated Frame" style="width:100%; max-height:290px; object-fit:contain; display:block;" />
+                                <div style="position:absolute; top:8px; left:8px; background:rgba(9,26,58,0.88); color:#ffffff; padding:3px 9px; border-radius:4px; font-family:var(--font-mono); font-size:0.74rem; pointer-events:none;">
+                                    Time: <strong id="videoPeakTimestampLabel">00:00</strong> | Visible Heads: <strong id="videoPlayerCurrentHeads">0</strong>
+                                </div>
+                                <a id="videoPeakFullLink" href="#" target="_blank" class="btn-ui btn-sm-ui" style="position:absolute; top:8px; right:8px;">Inspect Peak Frame</a>
+                            </div>
+                            <div id="videoSamplingDisclosure" style="font-size:0.73rem; color:var(--text-muted); margin-bottom:8px;"></div>
+
+                            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; padding:8px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:7px; margin-bottom:10px;">
+                                <button class="btn-ui btn-sm-ui btn-primary" onclick="playAnnotatedVideo()">▶ Play</button>
+                                <button class="btn-ui btn-sm-ui" onclick="pauseAnnotatedVideo()">⏸ Pause</button>
+                                <button class="btn-ui btn-sm-ui" onclick="resumeAnnotatedVideo()">⏯ Resume</button>
+                                <button class="btn-ui btn-sm-ui btn-danger-ui" onclick="stopAnnotatedVideo()">⏹ Stop</button>
+                                <button class="btn-ui btn-sm-ui" onclick="restartAnnotatedVideo()">🔄 Restart</button>
+                                <label style="display:inline-flex; align-items:center; gap:4px; font-size:0.74rem; font-weight:600; cursor:pointer;">
+                                    <input type="checkbox" id="chkVideoLoopPlayback" /> Loop
+                                </label>
+                                <input type="range" id="videoScrubber" min="0" max="0" value="0" style="flex:1; min-width:85px;" oninput="seekAnnotatedVideo(this.value)" />
+                                <span id="videoFrameCounterLabel" style="font-family:var(--font-mono); font-size:0.74rem; font-weight:700;">0/0</span>
+                            </div>
+
+                            <div id="videoFrameAlertBar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; padding:8px 11px; border-radius:6px; background:#ecfdf5; border:1px solid #a7f3d0; margin-bottom:10px; font-size:0.78rem; font-weight:700; color:#065f46;">
+                                <span id="videoFrameAlertStatusText">NORMAL</span>
+                                <span id="videoAlertCountdownText" style="font-family:var(--font-mono);">Timer: Standby</span>
+                            </div>
+
+                            <div class="metrics-row" style="grid-template-columns:repeat(5,1fr); gap:8px; margin-bottom:12px;">
+                                <div class="metric-card" style="padding:8px;"><div class="metric-label">Current Visible Heads</div><div class="metric-number" id="videoStatCurrentCount" style="font-size:1.3rem;">0</div></div>
+                                <div class="metric-card" style="padding:8px;"><div class="metric-label">Peak Head Count</div><div class="metric-number" id="videoStatPeakCount" style="font-size:1.3rem; color:#dc2626;">0</div></div>
+                                <div class="metric-card" style="padding:8px;"><div class="metric-label">Unique Tracked</div><div class="metric-number" id="videoStatUniqueCount" style="font-size:1.3rem; color:var(--navy-700);">0</div></div>
+                                <div class="metric-card" style="padding:8px;"><div class="metric-label">Average</div><div class="metric-number" id="videoStatAvgCount" style="font-size:1.2rem;">0</div></div>
+                                <div class="metric-card" style="padding:8px;"><div class="metric-label">Status</div><div class="metric-number" id="videoStatPeakTier" style="font-size:0.85rem; margin-top:6px;">LOW</div><div id="videoStatDensityPerSqm" style="display:none;"></div></div>
+                            </div>
+
+                            <div style="height:170px; position:relative;"><canvas id="videoTimelineChart"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             3. CAMERA MANAGEMENT VIEW
+             ========================================================= -->
+        <section id="cameraManagementView" class="page-pane">
+            <div class="pane-header">
+                <div>
+                    <h2>Camera Management & Hardware Registry</h2>
+                    <p>Configure built-in laptop webcams, external USB cameras, authorized RTSP IP CCTV cameras, DVR/NVR channels, and monitored sites.</p>
+                </div>
+                <button class="btn-ui btn-sm-ui btn-primary" onclick="scanLocalHardwareCameras()">🔍 Scan Local & USB Webcams</button>
+            </div>
+
+            <!-- Hardware Scanner Results -->
+            <div class="content-card">
+                <div class="card-header-bar">
+                    <h3>Connected Camera Hardware Status (Real Probe)</h3>
+                    <span class="density-pill NOT_TESTED" id="hwCamScanBadge">Click Scan to Probe USB/Laptop Cameras</span>
+                </div>
+                <div id="hwLocalCamerasList" style="display:flex; gap:10px; flex-wrap:wrap; font-size:0.82rem; color:var(--text-muted);">
+                    Press "Scan Local & USB Webcams" to probe active video capture indices without faking unavailable devices.
+                </div>
+            </div>
+
+            <div class="split-grid">
+                <!-- Register / Configure Camera Form -->
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Register Camera / RTSP / DVR Channel</h3>
+                        <button class="btn-ui btn-sm-ui" onclick="testNewCameraConnection()">🔌 Test Connection</button>
+                    </div>
+                    <form id="cameraMgmtForm" onsubmit="submitManagedCamera(event)">
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="form-row">
+                                <label>Assigned Location *</label>
+                                <select id="mgmtCamLocation" class="input-control" required></select>
+                            </div>
+                            <div class="form-row">
+                                <label>Camera Type *</label>
+                                <select id="mgmtCamType" class="input-control" onchange="onMgmtCamTypeChange()">
+                                    <option value="webcam">Built-in Laptop Webcam</option>
+                                    <option value="usb_webcam">USB External Webcam</option>
+                                    <option value="rtsp">IP CCTV Camera (RTSP)</option>
+                                    <option value="dvr_nvr">DVR / NVR Channel (RTSP)</option>
+                                    <option value="http">HTTP MJPEG IP Camera</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <label>Camera Name *</label>
+                            <input type="text" id="mgmtCamName" class="input-control" placeholder="e.g. Main Gate Entrance Cam 1" required />
+                        </div>
+                        <div class="form-row">
+                            <label>Device Index or Authorized Stream URL *</label>
+                            <input type="text" id="mgmtCamUrl" class="input-control" value="0" placeholder="0 or rtsp://user:pass@192.168.1.50:554/Streaming/Channels/101" required />
+                            <div id="dvrPresetBar" style="display:none; gap:6px; flex-wrap:wrap; margin-top:6px;">
+                                <span style="font-size:0.72rem; color:var(--text-muted); font-weight:700;">Templates:</span>
+                                <button type="button" class="btn-ui btn-sm-ui" onclick="fillDvrTemplate('hikvision')">Hikvision NVR</button>
+                                <button type="button" class="btn-ui btn-sm-ui" onclick="fillDvrTemplate('dahua')">Dahua / CP Plus DVR</button>
+                                <button type="button" class="btn-ui btn-sm-ui" onclick="fillDvrTemplate('onvif')">Generic ONVIF</button>
+                            </div>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="form-row">
+                                <label>Zone / Mounting Position</label>
+                                <input type="text" id="mgmtCamPosition" class="input-control" placeholder="e.g. North Gate Overhead" />
+                            </div>
+                            <div class="form-row">
+                                <label>Target Resolution</label>
+                                <select id="mgmtCamResolution" class="input-control">
+                                    <option value="640x480">640x480 (Fast Live)</option>
+                                    <option value="1280x720" selected>1280x720 (HD)</option>
+                                    <option value="1920x1080">1920x1080 (Full HD)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="mgmtCamTestResult" style="display:none; padding:8px 10px; border-radius:6px; font-size:0.78rem; margin-bottom:10px;"></div>
+                        <button type="submit" class="btn-ui btn-primary" style="width:100%;">+ Save Camera to Database</button>
+                    </form>
+                </div>
+
+                <!-- Location Registration + Interactive GIS Map Picker -->
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Register Monitored Site (Google Maps)</h3>
+                        <div style="display:flex; gap:5px; align-items:center; flex-wrap:wrap;">
+                            <div style="display:inline-flex; border:1px solid var(--border-color); border-radius:6px; overflow:hidden; background:#ffffff;">
+                                <button class="btn-ui btn-sm-ui active" id="btnLayerGoogleLoc" style="border:none; border-radius:0;" onclick="switchMapLayer('google_road', 'locations')">Google</button>
+                                <button class="btn-ui btn-sm-ui" id="btnLayerSatLoc" style="border:none; border-radius:0; border-left:1px solid var(--border-soft);" onclick="switchMapLayer('google_satellite', 'locations')">Sat</button>
+                                <button class="btn-ui btn-sm-ui" id="btnLayerOsmLoc" style="border:none; border-radius:0; border-left:1px solid var(--border-soft);" onclick="switchMapLayer('osm', 'locations')">OSM</button>
+                            </div>
+                            <button class="btn-ui btn-sm-ui btn-primary" id="btnLiveLocationLoc" onclick="useLiveLocation('locations')">📍 GPS</button>
+                        </div>
+                    </div>
+                    <form id="locationForm" onsubmit="handleLocationSubmit(event)">
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div class="form-row"><label>Location Name *</label><input type="text" id="locName" class="input-control" placeholder="e.g. College Auditorium" required /></div>
+                            <div class="form-row"><label>City / District</label><input type="text" id="locCity" class="input-control" placeholder="e.g. Shivamogga" /></div>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+                            <div class="form-row"><label>Latitude *</label><input type="number" step="any" id="locLat" class="input-control" required /></div>
+                            <div class="form-row"><label>Longitude *</label><input type="number" step="any" id="locLng" class="input-control" required /></div>
+                            <div class="form-row"><label>Area (m²)</label><input type="number" step="any" id="locAreaSqm" class="input-control" value="150" /></div>
+                        </div>
+                        <input type="hidden" id="locArea" value="" />
+                        <input type="hidden" id="locContactPhone" value="" />
+                        <button type="submit" class="btn-ui btn-primary" style="width:100%; margin-bottom:10px;">Save Monitoring Location</button>
+                    </form>
+                    <div id="locationsMap" style="height:190px;"></div>
+                    <div class="map-coords-bar" style="font-size:0.74rem;">
+                        <span id="coordPlaceLoc">Click map to pin site</span>
+                        <span id="coordDisplayLoc" style="font-family:var(--font-mono); color:var(--navy-800);">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registered Cameras Table -->
+            <div class="content-card">
+                <div class="card-header-bar">
+                    <h3>Configured Cameras & Stream Inventory</h3>
+                    <button class="btn-ui btn-sm-ui" onclick="loadAllCameras()">Refresh</button>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th>ID</th><th>Camera Name</th><th>Type</th><th>Location</th><th>Source / URL</th><th>Connection Status</th><th>Last Checked</th><th>Actions</th></tr></thead>
+                        <tbody id="camerasInventoryTable"><tr><td colspan="8" style="text-align:center; color:#64748b;">Loading cameras...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Registered Locations Table -->
+            <div class="content-card">
+                <div class="card-header-bar">
+                    <h3>Monitored Locations</h3>
+                    <span class="density-pill Low" id="locationsCountBadge">0 Locations</span>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th>ID</th><th>Location</th><th>City</th><th>Coordinates</th><th>Area (m²)</th><th>Cameras</th><th>Latest Heads</th><th>Tier</th><th>Actions</th></tr></thead>
+                        <tbody id="locationsListTable"><tr><td colspan="9" style="text-align:center;">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             3B. OSIRIS CCTV LIVE MONITORING (INDEPENDENT GLOBAL CCTV MAP)
+             ========================================================= -->
+        <section id="osirisView" class="page-pane">
+            <div class="pane-header">
+                <div>
+                    <h2>OSIRIS CCTV Monitoring (Mode A)</h2>
+                    <p>Independent global public CCTV discovery map &amp; live human head-only counting (separate from Google Maps sites and Uploaded Video Mode B).</p>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn-ui btn-sm-ui" onclick="switchNav('dashboardView')">🗺️ Google Maps View</button>
+                    <button class="btn-ui btn-sm-ui btn-primary" onclick="switchNav('liveMonitoringView'); switchLiveSubTab('video');">🎬 Mode B: Uploaded Video</button>
+                </div>
+            </div>
+
+            <!-- OSIRIS Registry Metrics -->
+            <div class="metrics-row">
+                <div class="metric-card">
+                    <div class="metric-label">OSIRIS Cameras Returned</div>
+                    <div class="metric-number" id="osirisTotalCameras">0</div>
+                    <div class="metric-subtext">Actual cameras from selected feeds</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Accessible Live Feeds</div>
+                    <div class="metric-number" id="osirisAccessibleCameras" style="color:var(--navy-700);">0</div>
+                    <div class="metric-subtext">Open MP4 / JPG / HLS streams</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">OSIRIS Connection Status</div>
+                    <div class="metric-number" id="osirisConnectionBadge" style="font-size:1.15rem;">STANDBY</div>
+                    <div class="metric-subtext" id="osirisActiveCamSub">No OSIRIS camera selected</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-label">Last Frame Received</div>
+                    <div class="metric-number" id="osirisLastFrameAt" style="font-size:1.15rem;">--</div>
+                    <div class="metric-subtext">Current frame timestamp (no cross-frame sum)</div>
+                </div>
+            </div>
+
+            <div class="split-grid">
+                <!-- Left Column: OSIRIS Global Map & Camera Registry -->
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>OSIRIS Global CCTV Map</h3>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                            <select id="osirisRegionSelect" class="input-control" style="width:auto; padding:4px 8px; font-size:0.78rem;" onchange="loadOsirisCameras(false)">
+                                <option value="default">Active Global (UK + HK + SG)</option>
+                                <option value="uk">United Kingdom (TfL London)</option>
+                                <option value="hongkong">Hong Kong (Transport Dept)</option>
+                                <option value="singapore">Singapore (LTA DataMall)</option>
+                                <option value="california">US Bay Area (Caltrans D4)</option>
+                                <option value="all">All Built-in Regions (UK + HK + SG + CA)</option>
+                            </select>
+                            <button class="btn-ui btn-sm-ui" onclick="loadOsirisCameras(true)">🔄 Refresh</button>
+                            <button class="btn-ui btn-sm-ui" id="btnProbeOsiris" onclick="probeOsirisFeeds()">🧪 Probe Feeds</button>
+                        </div>
+                    </div>
+
+                    <div id="osirisSourcesBar" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; font-size:0.73rem;">
+                        <span style="color:var(--text-muted);">Click OSIRIS CCTV Monitoring or Refresh to fetch live public camera registry...</span>
+                    </div>
+
+                    <div id="osirisMap"></div>
+
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-top:10px; margin-bottom:8px;">
+                        <input type="text" id="osirisSearchInput" class="input-control" style="flex:1; min-width:150px; padding:6px 10px; font-size:0.80rem;" placeholder="Filter camera name, road, or city..." oninput="renderOsirisCameraList()" />
+                        <label style="display:inline-flex; align-items:center; gap:5px; font-size:0.78rem; margin:0; text-transform:none; cursor:pointer;">
+                            <input type="checkbox" id="osirisAccessibleOnly" checked onchange="renderOsirisCameraList(); renderOsirisMapMarkers();" style="accent-color:var(--navy-900);" />
+                            Accessible Only
+                        </label>
+                    </div>
+
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                        <input type="text" id="osirisCustomUrlInput" class="input-control" style="flex:1; min-width:180px; padding:5px 9px; font-size:0.76rem;" placeholder="Optional custom OSIRIS server API (e.g. http://localhost:3000/api/cctv)" />
+                        <button class="btn-ui btn-sm-ui" onclick="loadOsirisCameras(true)">Load URL</button>
+                    </div>
+
+                    <div id="osirisCameraList" style="max-height:240px; overflow-y:auto; border:1px solid var(--border-soft); border-radius:8px; background:var(--bg-subtle); padding:6px;">
+                        <div style="text-align:center; padding:18px; color:var(--text-muted); font-size:0.80rem;">Loading public CCTV locations...</div>
+                    </div>
+
+                    <div id="osirisProbeSummary" style="display:none; margin-top:10px; padding:10px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px; font-size:0.78rem;"></div>
+                </div>
+
+                <!-- Right Column: OSIRIS Live Head Count Dashboard -->
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <div>
+                            <h3 id="osirisSelName">OSIRIS Head Count Dashboard</h3>
+                            <div id="osirisSelLocation" style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Select an accessible CCTV camera from the map or list</div>
+                        </div>
+                        <span class="density-pill Low" id="osirisAlertPill">STANDBY</span>
+                    </div>
+
+                    <div class="stream-viewport" id="osirisViewport">
+                        <div class="stream-standby-placeholder" id="osirisPlaceholder">
+                            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+                            <h4 style="color:#ffffff; margin-bottom:4px;">OSIRIS Live Feed Standby</h4>
+                            <p style="font-size:0.80rem; color:#93c5fd;">Pick a camera from the OSIRIS map and click Connect &amp; Count Heads.</p>
+                        </div>
+                        <img id="osirisStreamImg" style="display:none;" alt="OSIRIS CCTV Annotated Feed" />
+                        <div class="stream-overlay-tag" id="osirisHudStrip" style="display:none;">
+                            <span class="pulse-indicator"></span>
+                            <span id="osirisHudStatus">CONNECTED</span>
+                            <span>|</span>
+                            <span id="osirisHudAlertLevel">NORMAL</span>
+                        </div>
+                    </div>
+
+                    <div id="osirisErrorBox" style="display:none; background:#fef2f2; border:1px solid #fecaca; border-left:4px solid #dc2626; padding:10px 12px; border-radius:6px; margin-top:10px; font-size:0.80rem; color:#991b1b;"></div>
+
+                    <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; align-items:center;">
+                        <button class="btn-ui btn-primary" id="btnStartOsiris" onclick="startOsirisFeed()" disabled>▶ Connect &amp; Count Heads</button>
+                        <button class="btn-ui btn-danger-ui" id="btnStopOsiris" onclick="stopOsirisFeed()" disabled>⏹ Disconnect Feed</button>
+                        <span id="osirisStreamTypeTag" style="font-size:0.74rem; color:var(--text-muted); margin-left:auto;"></span>
+                    </div>
+
+                    <div class="metrics-row" style="grid-template-columns:repeat(2,1fr); gap:10px; margin-top:12px; margin-bottom:10px;">
+                        <div style="padding:10px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px;">
+                            <div class="metric-label">Current Visible Heads</div>
+                            <div id="osirisCurrentHeads" style="font-size:1.95rem; font-weight:800; color:var(--navy-900); font-family:var(--font-mono);">--</div>
+                        </div>
+                        <div style="padding:10px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px;">
+                            <div class="metric-label">Peak Visible Heads</div>
+                            <div id="osirisPeakHeads" style="font-size:1.95rem; font-weight:800; color:#ea580c; font-family:var(--font-mono);">0</div>
+                        </div>
+                        <div style="padding:10px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px;">
+                            <div class="metric-label">Detection FPS</div>
+                            <div id="osirisDetectionFps" style="font-size:1.45rem; font-weight:800; color:var(--navy-700); font-family:var(--font-mono);">0.0</div>
+                        </div>
+                        <div style="padding:10px; background:var(--bg-subtle); border:1px solid var(--border-soft); border-radius:8px;">
+                            <div class="metric-label">Alert Status</div>
+                            <div id="osirisAlertStatus" style="font-size:1.05rem; font-weight:800; color:var(--navy-900);">STANDBY</div>
+                        </div>
+                    </div>
+
+                    <div style="font-size:0.76rem; color:var(--text-muted); background:var(--bg-subtle); padding:8px 10px; border-radius:6px; border:1px solid var(--border-soft); line-height:1.5;">
+                        <div><strong>Connection:</strong> <span id="osirisDetailConnStatus">Standby</span> &bull; <strong>Last Updated:</strong> <span id="osirisLastUpdatedVal">--</span></div>
+                        <div><strong>Model:</strong> Genuine YuNet Head-Only (Current frame count only &bull; Threshold: 3+ heads = CROWD ALERT)</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             4. CROWD ALERTS VIEW
+             ========================================================= -->
+        <section id="alertsView" class="page-pane">
+            <div class="pane-header">
+                <div>
+                    <h2>Crowd Alerts & Emergency Response</h2>
+                    <p>Configure threshold triggers, acoustic warning controls, 30-second repeat monitoring, emergency dialing, and alert resolution.</p>
+                </div>
+            </div>
+
+            <div class="split-grid">
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Alert Threshold & 30s Repeat Control</h3>
+                        <button class="btn-ui btn-sm-ui btn-primary" onclick="saveThresholdSettingsQuick()">Save Thresholds</button>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                        <div class="form-row">
+                            <label>Crowd Alert Threshold (≥ Heads)</label>
+                            <input type="number" id="alertPageThreshInput" class="input-control" min="1" max="100" value="3" />
+                        </div>
+                        <div class="form-row">
+                            <label>Critical Siren Threshold (≥ Heads)</label>
+                            <input type="number" id="alertPageCritInput" class="input-control" min="2" max="200" value="6" />
+                        </div>
+                    </div>
+                    <div style="background:var(--navy-50); border:1px solid #bfdbfe; padding:10px 12px; border-radius:7px; font-size:0.80rem; color:var(--navy-900); line-height:1.45;">
+                        <strong>Repeat Alert Logic:</strong> Triggers immediately when heads &ge; threshold, repeats acoustic alarm &amp; email notification every <strong>30 seconds</strong> while active, and stops immediately once count drops below threshold.
+                    </div>
+                    <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+                        <button class="btn-ui btn-sm-ui" onclick="testAlertAudio()">🔔 Test Sound</button>
+                        <button class="btn-ui btn-sm-ui btn-primary" onclick="acknowledgeActiveAlert()">✅ Acknowledge Active Alert</button>
+                    </div>
+                </div>
+
+                <!-- Emergency Response & Nearby Services -->
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Emergency Contacts & Nearby Support</h3>
+                        <a id="btnFindNearbyServices" href="https://www.google.com/maps/search/?api=1&query=emergency+services+near+13.9326,75.5750" target="_blank" rel="noopener noreferrer" class="btn-ui btn-sm-ui">🗺️ Google Maps Support</a>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:10px;">
+                        <a id="linkCallEmergency112" href="tel:112" class="btn-ui btn-danger-ui" style="flex-direction:column; padding:10px; text-align:center;">
+                            <span style="font-size:0.70rem;">EMERGENCY</span>
+                            <strong id="txtEmergencyPhoneDisplay">112</strong>
+                        </a>
+                        <a id="linkCallSecurity" href="tel:+919876543210" class="btn-ui btn-primary" style="flex-direction:column; padding:10px; text-align:center;">
+                            <span style="font-size:0.70rem;">SECURITY DESK</span>
+                            <strong id="txtSecurityPhoneDisplay" style="font-size:0.76rem;">+91 98765 43210</strong>
+                        </a>
+                        <a id="linkCallSupervisor" href="tel:+919876543211" class="btn-ui" style="flex-direction:column; padding:10px; text-align:center;">
+                            <span style="font-size:0.70rem;">SUPERVISOR</span>
+                            <strong id="txtSupervisorPhoneDisplay" style="font-size:0.76rem;">+91 98765 43211</strong>
+                        </a>
+                    </div>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:0.76rem;">
+                        <a id="linkNearbyHospitals" href="https://www.google.com/maps/search/?api=1&query=hospital+near+13.9326,75.5750" target="_blank" class="btn-ui btn-sm-ui">🏥 Hospitals</a>
+                        <a id="linkNearbyPolice" href="https://www.google.com/maps/search/?api=1&query=police+station+near+13.9326,75.5750" target="_blank" class="btn-ui btn-sm-ui">🚓 Police</a>
+                        <a id="linkNearbyFire" href="https://www.google.com/maps/search/?api=1&query=fire+station+near+13.9326,75.5750" target="_blank" class="btn-ui btn-sm-ui">🚒 Fire Station</a>
+                        <button class="btn-ui btn-sm-ui" onclick="dispatchSecurityTeam()">🚨 Log Dispatch</button>
+                    </div>
+                    <input type="hidden" id="emergencyManualAddress" />
+                    <textarea id="emergencyMessagePreview" style="display:none;"></textarea>
+                </div>
+            </div>
+
+            <!-- Mobile Push Notifications (Free ntfy App — No Password Required) -->
+            <div class="content-card">
+                <div class="card-header-bar">
+                    <h3>📲 Mobile Phone Push Alarm (No Email Password Needed)</h3>
+                    <span class="density-pill NOT_TESTED" id="pushStatusBadge">Not Configured</span>
+                </div>
+                <form onsubmit="savePushSettingsForm(event)">
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+                        <div class="form-row" style="flex:1; min-width:220px; margin-bottom:0;">
+                            <label for="ntfyTopicInput">Private Phone Channel Name</label>
+                            <input type="text" id="ntfyTopicInput" class="input-control" placeholder="e.g. rushyanth-crowd-5842" required />
+                        </div>
+                        <button type="submit" class="btn-ui btn-primary" id="btnSavePushSettings">Save Channel</button>
+                        <button type="button" class="btn-ui" id="btnTestPush" onclick="sendTestPush()">🔔 Send Test Push</button>
+                    </div>
+                    <div style="font-size:0.76rem; color:var(--text-muted); margin-top:7px;">
+                        Install the free <strong>ntfy</strong> app on Android or iPhone, tap <strong>+</strong>, and enter this exact Channel Name to get instant alarm notifications (30s repeat cadence) with zero passwords.
+                    </div>
+                    <div id="pushFeedback" style="margin-top:8px; font-size:0.80rem; font-weight:600;"></div>
+                </form>
+            </div>
+
+            <!-- Alerts Ledger -->
+            <div class="content-card">
+                <div class="card-header-bar">
+                    <h3>Crowd Alert History Ledger</h3>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                        <input type="text" id="alertFilterSearch" class="input-control" style="width:180px; padding:5px 9px;" placeholder="Filter alerts..." oninput="filterAlertsUI()" />
+                        <div style="display:inline-flex; border:1px solid var(--border-color); border-radius:6px; overflow:hidden;">
+                            <button class="btn-ui btn-sm-ui active" id="tabAlertsAll" style="border:none; border-radius:0;" onclick="setAlertFilterTab('ALL')">All</button>
+                            <button class="btn-ui btn-sm-ui" id="tabAlertsActive" style="border:none; border-radius:0; border-left:1px solid var(--border-soft);" onclick="setAlertFilterTab('ACTIVE')">Active</button>
+                            <button class="btn-ui btn-sm-ui" id="tabAlertsCrit" style="border:none; border-radius:0; border-left:1px solid var(--border-soft);" onclick="setAlertFilterTab('CRITICAL')">Critical</button>
+                            <button class="btn-ui btn-sm-ui" id="tabAlertsResolved" style="border:none; border-radius:0; border-left:1px solid var(--border-soft);" onclick="setAlertFilterTab('RESOLVED')">Resolved</button>
+                        </div>
+                        <button class="btn-ui btn-sm-ui" onclick="resolveAllAlerts()">Resolve All</button>
+                    </div>
+                </div>
+                <div id="alertsContainer"><div style="text-align:center; color:#64748b; padding:20px;">Loading alerts...</div></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             5. EMAIL SETTINGS VIEW (SIMPLIFIED TWO-FIELD CONFIG)
+             ========================================================= -->
+        <section id="emailSettingsView" class="page-pane">
+            <div class="pane-header">
+                <div>
+                    <h2>Email Settings</h2>
+                    <p>Configure your email credentials for automated crowd alert notifications. All mail server settings and encryption stay hidden on the backend.</p>
+                </div>
+            </div>
+
+            <div class="content-card" style="max-width:620px;">
+                <div class="card-header-bar">
+                    <h3>Email Settings</h3>
+                    <span class="density-pill NOT_TESTED" id="emailConnectionBadge">Not Configured</span>
+                </div>
+
+                <form onsubmit="saveEmailSettingsForm(event)">
+                    <div class="form-row">
+                        <label for="emailAddressInput">Email Address</label>
+                        <input type="email" id="emailAddressInput" class="input-control" placeholder="youraccount@gmail.com" autocomplete="email" required />
+                    </div>
+
+                    <div class="form-row">
+                        <label for="emailPasswordInput">Email Password</label>
+                        <input type="password" id="emailPasswordInput" class="input-control" placeholder="Enter 16-char Gmail App Password (encrypted on backend)" autocomplete="new-password" />
+                        <div style="font-size:0.74rem; color:var(--text-muted); margin-top:5px; line-height:1.45;">
+                            For Gmail, do <strong>not</strong> use your normal 8+ char login password — Google blocks it. Enable 2-Step Verification in your Google Account, generate a <strong>16-character App Password</strong> (<a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">myaccount.google.com/apppasswords</a>), and paste it here.
+                        </div>
+                    </div>
+
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:8px;">
+                        <button type="submit" class="btn-ui btn-primary" id="btnSaveEmailSettings">Save Settings</button>
+                        <button type="button" class="btn-ui" id="btnTestEmail" onclick="sendTestEmail()">Send Test Email</button>
+                    </div>
+                    <div id="testEmailFeedback" style="margin-top:10px; font-size:0.82rem; font-weight:600;"></div>
+                </form>
+            </div>
+
+            <!-- Real Email Delivery Ledger -->
+            <div class="content-card">
+                <div class="card-header-bar">
+                    <h3>Email Notification Delivery History</h3>
+                    <button class="btn-ui btn-sm-ui" onclick="loadEmailHistory()">Refresh</button>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th>Timestamp</th><th>Type</th><th>Location</th><th>Severity / Heads</th><th>Recipients</th><th>Delivery Status</th><th>Error Details</th></tr></thead>
+                        <tbody id="emailHistoryTableBody"><tr><td colspan="7" style="text-align:center; color:#64748b;">Loading email log...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             6. REPORTS & HISTORY VIEW
+             ========================================================= -->
+        <section id="reportsView" class="page-pane">
+            <div class="pane-header">
+                <div>
+                    <h2>Reports & SQLite History Ledger</h2>
+                    <p>Download real PDF compliance reports and CSV exports, and inspect full monitoring history across alerts, counts, images, videos, emails, and sessions.</p>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <a href="/api/alerts/export/csv" class="btn-ui btn-sm-ui btn-primary">📊 Export Alerts CSV</a>
+                    <a href="/api/telemetry/export/csv" class="btn-ui btn-sm-ui">📈 Export Telemetry CSV</a>
+                    <a href="/api/alerts/export/pdf" class="btn-ui btn-sm-ui btn-danger-ui" target="_blank">📄 Download PDF Report</a>
+                </div>
+            </div>
+
+            <!-- History Category Tabs -->
+            <div class="mode-tabs-bar">
+                <button class="btn-ui btn-sm-ui active" id="histTabAlerts" onclick="switchHistoryTab('alerts')">🚨 Alert History</button>
+                <button class="btn-ui btn-sm-ui" id="histTabTelemetry" onclick="switchHistoryTab('telemetry')">📈 Head Count Logs</button>
+                <button class="btn-ui btn-sm-ui" id="histTabImages" onclick="switchHistoryTab('images')">🖼️ Image History</button>
+                <button class="btn-ui btn-sm-ui" id="histTabVideos" onclick="switchHistoryTab('videos')">🎞️ Video History</button>
+                <button class="btn-ui btn-sm-ui" id="histTabEmails" onclick="switchHistoryTab('emails')">✉️ Email History</button>
+                <button class="btn-ui btn-sm-ui" id="histTabSessions" onclick="switchHistoryTab('sessions')">📹 Camera Sessions</button>
+            </div>
+
+            <div class="content-card" id="histPaneAlerts">
+                <div class="card-header-bar">
+                    <h3>Crowd Incident & Alert Audit Ledger</h3>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                        <input type="text" id="reportSearchInput" class="input-control" style="width:180px; padding:5px 8px;" placeholder="Search location..." oninput="filterReportTable()" />
+                        <select id="reportSeverityFilter" class="input-control" style="width:auto; padding:5px 8px;" onchange="filterReportTable()">
+                            <option value="ALL">All Severities</option>
+                            <option value="Critical">Critical</option>
+                            <option value="High">High</option>
+                        </select>
+                        <select id="reportStatusFilter" class="input-control" style="width:auto; padding:5px 8px;" onchange="filterReportTable()">
+                            <option value="ALL">All Statuses</option>
+                            <option value="ACTIVE">Active</option>
+                            <option value="RESOLVED">Resolved</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead><tr><th>ID</th><th>Timestamp</th><th>Location</th><th>Heads</th><th>Level</th><th>Density</th><th>Email Status</th><th>Status</th><th>Actions</th></tr></thead>
+                        <tbody id="reportsTableBody"><tr><td colspan="9" style="text-align:center;">Loading...</td></tr></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="content-card" id="histPaneTelemetry" style="display:none;">
+                <div class="card-header-bar"><h3>Head Count Telemetry History</h3><button class="btn-ui btn-sm-ui" onclick="loadTelemetryHistory()">Refresh</button></div>
+                <div class="table-scroll"><table class="data-table"><thead><tr><th>ID</th><th>Timestamp</th><th>Source</th><th>Location</th><th>Heads</th><th>Tier</th><th>Details</th></tr></thead><tbody id="telemetryHistoryTableBody"></tbody></table></div>
+            </div>
+
+            <div class="content-card" id="histPaneImages" style="display:none;">
+                <div class="card-header-bar"><h3>Image Analysis History</h3><button class="btn-ui btn-sm-ui" onclick="loadRecentImageHistory()">Refresh</button></div>
+                <div class="table-scroll"><table class="data-table"><thead><tr><th>Preview</th><th>File</th><th>Location</th><th>Heads</th><th>Tier</th><th>Timestamp</th><th>View</th></tr></thead><tbody id="imageHistoryTable"></tbody></table></div>
+            </div>
+
+            <div class="content-card" id="histPaneVideos" style="display:none;">
+                <div class="card-header-bar"><h3>Video Analysis History</h3><button class="btn-ui btn-sm-ui" onclick="loadRecentVideoHistory()">Refresh</button></div>
+                <div class="table-scroll"><table class="data-table"><thead><tr><th>Peak Frame</th><th>File</th><th>Location</th><th>Duration</th><th>Frames</th><th>Peak</th><th>Avg</th><th>Tier</th><th>Timestamp</th><th>View</th></tr></thead><tbody id="videoHistoryTable"></tbody></table></div>
+            </div>
+
+            <div class="content-card" id="histPaneEmails" style="display:none;">
+                <div class="card-header-bar"><h3>Email Dispatch Audit</h3><button class="btn-ui btn-sm-ui" onclick="loadEmailHistory()">Refresh</button></div>
+                <div class="table-scroll"><table class="data-table"><thead><tr><th>Timestamp</th><th>Type</th><th>Location</th><th>Severity/Heads</th><th>Recipients</th><th>Status</th><th>Error</th></tr></thead><tbody id="reportsEmailHistoryTable"></tbody></table></div>
+            </div>
+
+            <div class="content-card" id="histPaneSessions" style="display:none;">
+                <div class="card-header-bar"><h3>Camera Monitoring Sessions</h3><button class="btn-ui btn-sm-ui" onclick="loadSessionsHistory()">Refresh</button></div>
+                <div class="table-scroll"><table class="data-table"><thead><tr><th>ID</th><th>Session Name</th><th>Location</th><th>Status</th><th>Started</th><th>Ended</th><th>Peak Heads</th><th>Latest Tier</th></tr></thead><tbody id="sessionsHistoryTableBody"></tbody></table></div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             7. SYSTEM SETTINGS VIEW
+             ========================================================= -->
+        <section id="systemSettingsView" class="page-pane">
+            <div class="pane-header">
+                <div>
+                    <h2>System Settings, Optimization & Hardware Status</h2>
+                    <p>Configure thresholds, OpenCV performance frame-skipping, external speakers/buzzer hardware, phone contacts, and verify device compatibility.</p>
+                </div>
+                <button class="btn-ui btn-sm-ui" onclick="refreshSystemDiagnostics()">🔄 Refresh Hardware & Network</button>
+            </div>
+
+            <div class="split-grid">
+                <!-- Performance & Threshold Settings -->
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Detection Performance & Thresholds</h3>
+                        <button class="btn-ui btn-sm-ui btn-primary" onclick="savePerformanceAndThresholds()">Save Settings</button>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-row">
+                            <label>Crowd Alert Threshold (≥ Heads)</label>
+                            <input type="number" id="settingAlertThreshold" class="input-control" min="1" max="100" value="3" />
+                        </div>
+                        <div class="form-row">
+                            <label>Critical Alert Threshold (≥ Heads)</label>
+                            <input type="number" id="settingCriticalThreshold" class="input-control" min="2" max="200" value="6" />
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+                        <div class="form-row">
+                            <label>Live Frame Skip</label>
+                            <select id="perfFrameSkipSelect" class="input-control">
+                                <option value="1">Every Frame (Max Detail)</option>
+                                <option value="2" selected>Every 2nd Frame (Balanced)</option>
+                                <option value="3">Every 3rd Frame (Fastest)</option>
+                                <option value="4">Every 4th Frame</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label>Resize Width (px)</label>
+                            <select id="perfMaxWidthSelect" class="input-control">
+                                <option value="480">480 px (Fastest)</option>
+                                <option value="640" selected>640 px (Recommended)</option>
+                                <option value="800">800 px (High Detail)</option>
+                                <option value="960">960 px</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label>Default Sensitivity</label>
+                            <select id="perfSensitivitySelect" class="input-control">
+                                <option value="normal">Normal</option>
+                                <option value="sensitive">Sensitive (Dense)</option>
+                                <option value="strict">Strict</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="perfSaveFeedback" style="font-size:0.78rem; font-weight:600; color:var(--density-low-text);"></div>
+                </div>
+
+                <!-- External Speakers & Optional Physical Buzzer -->
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Speakers & Microcontroller Buzzer</h3>
+                        <button class="btn-ui btn-sm-ui" onclick="testPhysicalBuzzer()">🔊 Test Buzzer</button>
+                    </div>
+                    <div class="form-row" style="display:flex; align-items:center; gap:8px;">
+                        <input type="checkbox" id="chkServerSpeaker" style="width:16px; height:16px; accent-color:var(--navy-900);" />
+                        <label for="chkServerSpeaker" style="margin:0; text-transform:none; font-size:0.84rem; cursor:pointer;">Also play Windows OS Server Speaker beep (winsound) alongside Browser Speakers</label>
+                    </div>
+                    <div class="form-row">
+                        <label>Optional Physical Buzzer Interface</label>
+                        <select id="buzzerModeSelect" class="input-control" onchange="onBuzzerModeChange()">
+                            <option value="none">Disabled (Browser & PC Speakers Only)</option>
+                            <option value="serial_com">USB Serial Microcontroller (Arduino / ESP32 COM Port)</option>
+                            <option value="http_webhook">Wi-Fi Microcontroller HTTP Webhook (ESP32 / ESP8266)</option>
+                        </select>
+                    </div>
+                    <div id="buzzerSerialRow" style="display:none; grid-template-columns:1fr 1fr; gap:10px;">
+                        <div class="form-row">
+                            <label>COM Port (Detected: <span id="detectedComPortsText">Scanning...</span>)</label>
+                            <input type="text" id="buzzerSerialPortInput" class="input-control" placeholder="e.g. COM3" />
+                        </div>
+                        <div class="form-row">
+                            <label>Baud Rate</label>
+                            <input type="number" id="buzzerBaudInput" class="input-control" value="9600" />
+                        </div>
+                    </div>
+                    <div id="buzzerHttpRow" class="form-row" style="display:none;">
+                        <label>Microcontroller HTTP Buzzer Endpoint</label>
+                        <input type="text" id="buzzerHttpUrlInput" class="input-control" placeholder="http://192.168.1.80/buzzer" />
+                    </div>
+                    <button class="btn-ui btn-sm-ui btn-primary" onclick="saveHardwareBuzzerConfig()">Save Hardware Settings</button>
+                    <div id="buzzerStatusFeedback" style="font-size:0.78rem; margin-top:8px; font-weight:600; color:var(--text-muted);"></div>
+                </div>
+            </div>
+
+            <div class="split-grid">
+                <!-- Emergency Phone Contacts -->
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>Emergency Phone Numbers</h3>
+                        <button class="btn-ui btn-sm-ui btn-primary" onclick="saveEmergencyContactsOnly()">Save Contacts</button>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;">
+                        <div class="form-row"><label>Emergency (India)</label><input type="text" id="settingEmergencyPhone" class="input-control" value="112" /></div>
+                        <div class="form-row"><label>Security Desk</label><input type="text" id="settingSecurityPhone" class="input-control" /></div>
+                        <div class="form-row"><label>Supervisor</label><input type="text" id="settingSupervisorPhone" class="input-control" /></div>
+                    </div>
+                    <div id="contactsSaveFeedback" style="font-size:0.78rem; font-weight:600;"></div>
+                </div>
+
+                <!-- Head-Detection Model, Browser Compatibility & Network Status -->
+                <div class="content-card">
+                    <div class="card-header-bar">
+                        <h3>System, Model, Network & Device Compatibility</h3>
+                    </div>
+                    <div id="sysDiagnosticsGrid" style="font-size:0.80rem; line-height:1.65;">
+                        Loading real diagnostics...
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Hidden Compatibility Hook Elements (if queried by helpers) -->
+    <div id="locationDetailCard" style="display:none;">
+        <span id="locDetailName"></span><span id="locDetailAddress"></span><span id="locDetailDensityBadge"></span>
+        <span id="locDetailSourcePill"></span><span id="locDetailHeadcount"></span><span id="locDetailArea"></span>
+        <span id="locDetailDensityPerSqm"></span><span id="locDetailCamCount"></span><span id="locDetailLastTime"></span>
+        <div id="locDetailNoSourceNotice"></div><div id="locDetailCamerasList"></div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
